@@ -10,7 +10,7 @@ const workDir = await mkdtemp(join(tmpdir(), 'google-maps-button-'));
 const extensionPath = join(workDir, 'dist');
 let browser;
 
-const search = 'Kawa & herbata / Warszawa #1';
+const search = 'Łódź & Warszawa / kawa #1';
 const tabs = [
   'AI Mode',
   'All',
@@ -62,7 +62,7 @@ try {
     const url = `https://www.google.${domain}/search?q=Warszawa`;
     await page.route(url, (route) =>
       route.fulfill({
-        contentType: 'text/html',
+        contentType: 'text/html; charset=utf-8',
         body: `<!doctype html><html lang="${locale}">
           <textarea name="q">${search}</textarea>
           <div class="beZ0tf" role="list">
