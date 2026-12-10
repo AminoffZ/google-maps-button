@@ -18,12 +18,11 @@
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
-    "build": "astro build && cd build-tools && bun run csp && bun bundler.ts",
-    "postbuild": "./create-zip.sh",
+    "build": "astro build && bun run csp && bun --cwd build-tools ./bundler.ts && bash ./create-zip.sh",
     "preview": "astro preview",
     "astro": "astro",
     "format": "prettier --write '**/*.{js,jsx,ts,tsx,json,md}' '!dist/**' '!node_modules/**'",
-    "csp": "bun extract-inline.ts",
+    "csp": "bun --cwd build-tools ./extract-inline.ts",
     "icons": "cd build-tools && bun create-icons.ts"
   },
   "type": "module"

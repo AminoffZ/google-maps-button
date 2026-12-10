@@ -1,20 +1,11 @@
 #!/bin/bash
-echo "Starting script in directory: $(pwd)"
+set -euo pipefail
 
-# Remove existing zip files to ensure that new zip commands replace them completely
-rm -f firefox.zip
-rm -f chrome.zip
+test -s dist/manifest.json
+test -s dist/content.js
+test -s dist/content.css
+test -s dist/index.html
 
-echo "Removing any existing archives..."
-
-# Navigate into the dist directory to zip its contents without including the 'dist' folder itself for firefox.zip
-cd dist
-echo "Creating firefox.zip with contents of dist..."
-zip -r ../firefox.zip *
-cd ..
-
-# Now, zip the entire 'dist' folder for chrome.zip
-echo "Creating chrome.zip including dist folder..."
-zip -r chrome.zip dist
-
-echo "Zipping complete."
+rm -f firefox.zip chrome.zip
+(cd dist && zip -qr ../firefox.zip .)
+zip -qr chrome.zip dist
