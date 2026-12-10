@@ -1,5 +1,5 @@
 import { TRANSLATIONS } from './internal/translations';
-import storage from './shared/storage';
+import storage, { LOGO_ENABLED } from './shared/storage';
 
 function addLogo(mapsSpan: HTMLSpanElement) {
   // Style the maps button to include the logo
@@ -10,6 +10,7 @@ function addLogo(mapsSpan: HTMLSpanElement) {
   // Add the logo
   const logo = document.createElement('img');
   logo.src = chrome.runtime.getURL('assets/images/icon16.png');
+  logo.alt = '';
   mapsSpan.appendChild(logo);
 }
 
@@ -23,14 +24,15 @@ function addLogo(mapsSpan: HTMLSpanElement) {
  */
 function createMapsButton(options: { location: string; retries: number }) {
   try {
-    const search = document.querySelector('textarea');
+    const search =
+      document.querySelector<HTMLTextAreaElement>('textarea[name="q"]') ??
+      document.querySelector('textarea');
 
     if (!search) {
       throw 'search bar not found';
     }
 
-    // Replace spaces with '+' for the google maps search
-    const searchText = search.textContent?.replaceAll(' ', '+');
+    const searchText = encodeURIComponent(search.value);
 
     // Selector might change in the future
     const nav = document.querySelector('.beZ0tf[role=list]');
@@ -38,58 +40,51 @@ function createMapsButton(options: { location: string; retries: number }) {
       throw 'nav not found';
     }
 
-    // Get the language of the page (default to English)
-    const language = document.documentElement.lang.split('-')[0] ?? 'en';
-    const translations = TRANSLATIONS[language];
-    if (!translations) {
-      console.warn('Translations not found');
-    }
+    const language = document.documentElement.lang.split('-')[0];
+    const translations = TRANSLATIONS[language] ?? TRANSLATIONS.en;
+    const mapsLabel = translations.Maps;
 
-    // Using the aria-label, find existing 'Maps' or 'Map' buttons (incl. translations)
-    const existingMapsElement =
-      nav.querySelector(`[aria-label='${translations?.['Add Maps']}'`)
-        ?.parentElement ??
-      nav.querySelector(`[aria-label='${translations?.['Add Map']}'`)
-        ?.parentElement;
-
-    // Direct children only, so items inside the 'More' dropdown are skipped
-    const navItems = Array.from(
-      nav.querySelectorAll(':scope > [role=listitem]:not([class])')
+    // Keep links in top-level tabs and skip links inside the More dropdown.
+    const navLinks = Array.from(
+      nav.querySelectorAll<HTMLAnchorElement>(
+        ':scope > [role=listitem] a[href]'
+      )
+    ).filter((link) => link.closest('[role=listitem]')?.parentElement === nav);
+    const existingMapsLink = navLinks.find(
+      (link) =>
+        [translations['Add Maps'], translations['Add Map'], mapsLabel].includes(
+          link.getAttribute('aria-label') ?? ''
+        ) || link.textContent?.trim() === mapsLabel
     );
-
-    const mapsElement =
-      /* Replaces the Google-provided 'Maps' or 'Map' button that only shows an image
-       * of the map (which is useless). Otherwise, it will replace the
-       * last element in the nav bar. The selector might change in the future.
-       */
-      existingMapsElement ?? navItems.at(-2) ?? navItems.at(1);
-
-    if (!mapsElement) {
-      throw 'mapsElement could not be created';
+    const templateLink = existingMapsLink ?? navLinks.at(-2) ?? navLinks.at(0);
+    const tab = templateLink?.closest('[role=listitem]');
+    if (!tab) {
+      throw 'search tabs not found';
     }
 
-    const mapsSpanElement = mapsElement.querySelector('span');
-    if (!mapsSpanElement) {
-      throw 'mapsSpan not found';
+    const mapsElement = existingMapsLink
+      ? tab
+      : (tab.cloneNode(true) as Element);
+    const mapsLink = existingMapsLink ?? mapsElement.querySelector('a[href]');
+    const mapsText = mapsLink?.querySelector('span');
+    if (!mapsLink || !mapsText) {
+      throw 'Maps link or label not found';
     }
 
-    mapsSpanElement.textContent = TRANSLATIONS[language]?.['Maps'] ?? 'Maps';
-
-    const mapsAnchor = mapsElement.querySelector('a');
-    if (!mapsAnchor) {
-      throw 'mapsAnchor not found';
-    }
-
-    // Set the href to the google maps search
-    mapsAnchor.setAttribute(
+    mapsText.textContent = mapsLabel;
+    mapsLink.setAttribute('aria-label', mapsLabel);
+    mapsLink.removeAttribute('ping');
+    mapsLink.removeAttribute('jsaction');
+    const location = options.location ? `/@${options.location}` : '';
+    mapsLink.setAttribute(
       'href',
-      `https://www.google.com/maps/search/${searchText}/@${options.location}`
+      `https://www.google.com/maps/search/${searchText}${location}`
     );
 
     // Add the logo if it is enabled
-    storage.get('google-maps-button-logo-enabled', (result) => {
-      if (result['google-maps-button-logo-enabled'] === 'true') {
-        addLogo(mapsSpanElement);
+    storage.get(LOGO_ENABLED, (result) => {
+      if (result[LOGO_ENABLED] === 'true') {
+        addLogo(mapsText);
       }
     });
 
@@ -128,13 +123,13 @@ function main() {
     (error) => {
       console.error(error);
       createMapsButton({ location: '', retries: 3 });
-    }
-  ),
+    },
     {
       maximumAge: Infinity,
       enableHighAccuracy: false,
       timeout: 500,
-    };
+    }
+  );
 }
 
 main();
