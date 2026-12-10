@@ -5,13 +5,9 @@
   $: logoEnabled = 'false';
 
   const logoEnabledStored = async (): Promise<string> => {
-    return new Promise((resolve, reject) => {
-      storage.get([LOGO_ENABLED], function (result) {
-        if (result[LOGO_ENABLED] === undefined) {
-          reject('Item not found in storage');
-        } else {
-          resolve(result[LOGO_ENABLED]);
-        }
+    return new Promise((resolve) => {
+      storage.get({ [LOGO_ENABLED]: 'false' }, (result) => {
+        resolve(result[LOGO_ENABLED]);
       });
     });
   };
