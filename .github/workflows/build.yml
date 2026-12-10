@@ -57,6 +57,7 @@ jobs:
         with:
           pattern: '*.zip'
           merge-multiple: true
+          skip-decompress: true
       - name: Publish the extension ZIPs
         env:
           GH_TOKEN: ${{ github.token }}
