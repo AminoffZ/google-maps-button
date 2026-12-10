@@ -43,3 +43,36 @@ jobs:
           path: firefox.zip
           archive: false
           if-no-files-found: error
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    concurrency:
+      group: extension-release
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: '*.zip'
+          merge-multiple: true
+      - name: Publish the extension ZIPs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          unzip -tq chrome.zip
+          unzip -tq firefox.zip
+          version="$(unzip -p firefox.zip manifest.json | jq -er .version)"
+          tag="v$version"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+          gh release create "$tag" chrome.zip firefox.zip \
+            --target "$GITHUB_SHA" --title "Google Maps Button $tag" --notes-file - <<'EOF'
+          **Chrome:** Extract `chrome.zip` and load its `dist` directory from `chrome://extensions` using **Load unpacked**.
+
+          **Firefox:** Select `firefox.zip` using **Load Temporary Add-on** in `about:debugging#/runtime/this-firefox`.
+          EOF

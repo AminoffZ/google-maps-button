@@ -9,6 +9,10 @@ A browser extension that re-adds the Google Maps link to searches following its 
 
 <img src="https://github.com/AminoffZ/google-maps-button/blob/main/assets/promo_640x400.jpg?raw=true" title="google-maps-button-promo">
 
+## Download this fork
+
+Get the Chrome and Firefox ZIPs from the [latest release](https://github.com/mleczakm/google-maps-button/releases/latest). The release includes installation instructions.
+
 ## LICENSE
 
 Google Maps Button is under [MIT License](https://github.com/AminoffZ/google-maps-button/blob/main/LICENSE).
